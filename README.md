@@ -24,6 +24,8 @@ Don’t have an Asyntai account? Create one for free at **[Asyntai.com](https://
 
 •	**Reads your pages directly**: Optionally shares your published pages with the chatbot, so its answers stay up to date.
 
+•	**Knows your shop products**: With OFFLINE.Mall installed, the chatbot also reads your published products, with prices and stock.
+
 •	**Works in all languages**: Automatically detects and answers in the visitor’s language.
 
 •	**Fast responses (1–3s)**: Keeps customers from bouncing.
@@ -32,8 +34,8 @@ Don’t have an Asyntai account? Create one for free at **[Asyntai.com](https://
 ## Need help?
 Feel free to contact us at hello@asyntai.com or try our AI chatbot directly at [Asyntai.com](https://asyntai.com)
 
-![Asyntai AI chatbot 1](https://asyntai.com/static/images/ai-chatbot-for-websites-1.png)
-![Asyntai AI chatbot 2](https://asyntai.com/static/images/ai-chatbot-for-websites-2.png)
-![Asyntai AI chatbot 3](https://asyntai.com/static/images/ai-chatbot-for-websites-3.png)
-![Asyntai AI chatbot 4](https://asyntai.com/static/images/ai-chatbot-for-websites-4.png)
-![Asyntai AI chatbot 5](https://asyntai.com/static/images/ai-chatbot-for-websites-5.png)
+![Asyntai AI chatbot 1](https://raw.githubusercontent.com/asyntai/ai-chatbot-for-october-plugin/assets/october-1-boost.png)
+![Asyntai AI chatbot 2](https://raw.githubusercontent.com/asyntai/ai-chatbot-for-october-plugin/assets/october-2-knows.png)
+![Asyntai AI chatbot 3](https://raw.githubusercontent.com/asyntai/ai-chatbot-for-october-plugin/assets/october-3-insights.png)
+![Asyntai AI chatbot 4](https://raw.githubusercontent.com/asyntai/ai-chatbot-for-october-plugin/assets/october-4-workload.png)
+![Asyntai AI chatbot 5](https://raw.githubusercontent.com/asyntai/ai-chatbot-for-october-plugin/assets/october-5-customize.png)

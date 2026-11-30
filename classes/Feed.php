@@ -8,8 +8,9 @@ use Cms\Classes\Theme;
 /**
  * The signed, read-only feed Asyntai reads this site's pages from.
  *
- * Format: Asyntai store feed v1. The product feed is always empty (October
- * sites share pages), and names the pages feed in `store.pages_url`.
+ * Format: Asyntai store feed v1. The product feed carries the OFFLINE.Mall
+ * products when that shop plugin is installed, and is empty otherwise. It
+ * names the pages feed in `store.pages_url`.
  *
  * WHAT IS SENT. Every page is rendered exactly as a logged-out visitor gets
  * it, through a normal request to this site, and only a 200 answer is used.
@@ -31,6 +32,13 @@ class Feed
     /** A site with more addresses than this is answering wrongly. */
     const MAX_URLS = 3000;
 
+    /** Components of shop and account screens, lowercase. */
+    const PRIVATE_COMPONENTS = [
+        'checkout', 'quickcheckout', 'myaccount', 'addressform',
+        'addresslist', 'addressselector', 'orderslist', 'paymentmethodselector',
+        'shippingmethodselector', 'customerprofile', 'wishlists',
+    ];
+
     /** Header on our own render requests, so the widget is left out. */
     const RENDER_HEADER = 'X-Asyntai-Feed';
 
@@ -46,20 +54,57 @@ class Feed
             return $refused;
         }
 
+        $store = [
+            'name' => self::siteName(),
+            'url' => State::siteUrl(),
+            'currency' => '',
+            'version' => self::octoberVersion(),
+            'pages_url' => State::pagesUrl(),
+        ];
+
+        // A site without a shop shares pages only.
+        if (!MallProducts::available()) {
+            return [200, [
+                'ok' => true,
+                'store' => $store,
+                'page' => 1,
+                'pages' => 0,
+                'total' => 0,
+                'categories' => [],
+                'products' => [],
+            ]];
+        }
+
+        $store['currency'] = MallProducts::currencyCode();
+
+        $ids = trim((string) ($query['ids'] ?? ''));
+        if ($ids !== '') {
+            $products = MallProducts::byIds(explode(',', $ids));
+
+            return [200, [
+                'ok' => true,
+                'store' => $store,
+                'page' => 1,
+                'pages' => 1,
+                'total' => count($products),
+                'categories' => [],
+                'products' => $products,
+            ]];
+        }
+
+        $page = max(1, (int) ($query['page'] ?? 1));
+        $limit = (int) ($query['limit'] ?? 0);
+        $limit = $limit > 0 ? min($limit, MallProducts::MAX_LIMIT) : MallProducts::PAGE_SIZE;
+        list($page, $pages, $total, $products) = MallProducts::page($page, $limit);
+
         return [200, [
             'ok' => true,
-            'store' => [
-                'name' => self::siteName(),
-                'url' => State::siteUrl(),
-                'currency' => '',
-                'version' => self::octoberVersion(),
-                'pages_url' => State::pagesUrl(),
-            ],
-            'page' => 1,
-            'pages' => 0,
-            'total' => 0,
-            'categories' => [],
-            'products' => [],
+            'store' => $store,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'categories' => $page === 1 ? MallProducts::categories() : [],
+            'products' => $products,
         ]];
     }
 
@@ -176,6 +221,20 @@ class Feed
         // A search results page with no query shows nothing worth reading.
         if ($file === 'search' || substr($file, -7) === '/search') {
             return [];
+        }
+
+        // Shop and account screens (cart, checkout, customer account) hold
+        // a visitor's own data, not content.
+        foreach (array_keys((array) ($settings['components'] ?? [])) as $alias) {
+            $name = strtolower(trim(explode(' ', (string) $alias)[0]));
+            if (in_array($name, self::PRIVATE_COMPONENTS, true)) {
+                return [];
+            }
+            // Some themes show a small cart on content pages too, so only
+            // the cart page itself is left out.
+            if ($name === 'cart' && preg_match('#/cart/?$#i', $pattern)) {
+                return [];
+            }
         }
 
         // A fixed address: the page itself.

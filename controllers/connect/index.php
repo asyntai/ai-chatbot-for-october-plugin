@@ -1,4 +1,7 @@
-<?php $connected = $siteId !== ''; ?>
+<?php
+$connected = $siteId !== '';
+$what = !empty($hasShop) ? 'pages and products' : 'pages';
+?>
 <style>
     .asyntai-wrap{max-width:820px;padding:20px}
     .asyntai-panel{background:#fff;border:1px solid #e0e0e0;padding:20px 22px;margin:0 0 16px}
@@ -27,8 +30,8 @@
             <h3>Create an Asyntai account or sign in to enable the chatbot</h3>
             <label class="asyntai-check">
                 <input type="checkbox" id="asyntai-share-before" checked>
-                <span>Let the chatbot read my published pages directly, so its answers stay up to date.
-                    <small>Only pages that any visitor can already see. Nothing on your site is changed.</small></span>
+                <span>Let the chatbot read my published <?= $what ?> directly, so its answers stay up to date.
+                    <small>Only <?= $what ?> that any visitor can already see. Nothing on your site is changed.</small></span>
             </label>
             <p><button type="button" id="asyntai-connect" class="asyntai-btn">Get started</button></p>
             <p class="asyntai-fine">A window opens where you sign in or create a free account.</p>
@@ -44,11 +47,11 @@
         </div>
 
         <div class="asyntai-panel">
-            <h3>Your pages</h3>
+            <h3>Your <?= $what ?></h3>
             <label class="asyntai-check">
                 <input type="checkbox" id="asyntai-share" <?= $sharing ? 'checked' : '' ?> data-has-token="<?= $hasToken ? '1' : '0' ?>">
-                <span><strong>Share my published pages with the chatbot</strong>
-                    <small>Asyntai reads the pages that any visitor can already see, and checks them again for changes. Nothing on your site is changed.</small></span>
+                <span><strong>Share my published <?= $what ?> with the chatbot</strong>
+                    <small>Asyntai reads the <?= $what ?> that any visitor can already see, and checks them again for changes. Nothing on your site is changed.</small></span>
             </label>
             <p class="asyntai-detail" id="asyntai-share-status"></p>
         </div>
@@ -66,9 +69,12 @@
         timeout: 'Timed out waiting for the Asyntai window. Please try again.',
         signedOut: 'October signed you out. Please log in again, then try once more.',
         confirm: 'Disconnect this site from Asyntai? The chatbot is removed from your site.',
-        shareOn: 'Page sharing is on.',
-        shareOff: 'Page sharing is off. Asyntai can no longer read your pages.',
-        reconnect: 'Sign in to Asyntai once more to share your pages.'
+        shareOn: 'Sharing is on.',
+        shareOff: <?= json_encode('Sharing is off. Asyntai can no longer read your ' . $what . '.') ?>,
+        reconnect: <?= json_encode('Sign in to Asyntai once more to share your ' . $what . '.') ?>,
+        notRead: <?= json_encode('Asyntai has not read your ' . $what . ' yet.') ?>,
+        reading: <?= json_encode('Reading your ' . $what . '...') ?>,
+        shared: <?= json_encode((!empty($hasShop) ? 'Pages and products shared: ' : 'Pages shared: ')) ?>
     };
     var popup = null;
 
@@ -87,6 +93,8 @@
 
     // Every call is an October AJAX handler on this page: the handler name in
     // the header October reads, and the CSRF token in the one it checks.
+    // October 4.4 reads X-AJAX-HANDLER; earlier releases read
+    // X-OCTOBER-REQUEST-HANDLER. Both are sent.
     function call(handler, data) {
         var body = new FormData();
         Object.keys(data || {}).forEach(function (key) { body.append(key, data[key]); });
@@ -96,6 +104,7 @@
             credentials: 'same-origin',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
+                'X-AJAX-HANDLER': handler,
                 'X-OCTOBER-REQUEST-HANDLER': handler,
                 'X-CSRF-TOKEN': token()
             },
@@ -104,6 +113,13 @@
             return response.text().then(function (raw) {
                 var parsed = null;
                 try { parsed = JSON.parse(raw); } catch (e) {}
+                // October 4.4 reports a handler error inside the JSON answer.
+                if (parsed && parsed.__ajax && parsed.__ajax.ok === false) {
+                    throw new Error(parsed.__ajax.message || strings.failed);
+                }
+                if (parsed && typeof parsed.X_OCTOBER_ERROR_MESSAGE === 'string') {
+                    throw new Error(parsed.X_OCTOBER_ERROR_MESSAGE || strings.failed);
+                }
                 if (response.ok && parsed && typeof parsed === 'object') {
                     return parsed;
                 }
@@ -165,14 +181,14 @@
 
         call('onStatus', {}).then(function (data) {
             var s = data && data.sync;
-            if (!s) { box.textContent = 'Asyntai has not read your pages yet.'; return; }
+            if (!s) { box.textContent = strings.notRead; return; }
             if (s.status === 'syncing') {
-                box.textContent = 'Reading your pages...';
+                box.textContent = strings.reading;
                 if (tries < 20) { setTimeout(function () { refreshStatus(tries + 1); }, 5000); }
                 return;
             }
             if (s.status === 'failed') { box.textContent = 'The last read failed: ' + (s.error || 'unknown error'); return; }
-            box.textContent = 'Pages shared: ' + (s.count || 0) + ' items. Asyntai checks them again for changes.';
+            box.textContent = strings.shared + (s.count || 0) + ' items. Asyntai checks them again for changes.';
         }).catch(function () { box.textContent = ''; });
     }
 

@@ -5,3 +5,6 @@
     - Improvements to the plugin settings screen
     - Improvements to how the chat widget loads
     - create_state_table.php
+1.2.0:
+    - The chatbot can now also read your shop products from OFFLINE.Mall, with prices and stock (optional)
+    - Improvements to the plugin settings screen

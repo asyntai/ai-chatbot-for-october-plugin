@@ -7,6 +7,7 @@ use ApplicationException;
 use Backend\Classes\Controller;
 use System\Classes\SettingsManager;
 use Asyntai\Chatbot\Classes\State;
+use Asyntai\Chatbot\Classes\MallProducts;
 use Asyntai\Chatbot\Models\Settings;
 
 /**
@@ -39,6 +40,7 @@ class Connect extends Controller
         $this->vars['accountEmail'] = (string) (Settings::getAccountEmail() ?: '');
         $this->vars['sharing'] = State::sharingOn();
         $this->vars['hasToken'] = State::get('feed_token') !== '';
+        $this->vars['hasShop'] = MallProducts::available();
     }
 
     /**
