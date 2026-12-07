@@ -4,6 +4,7 @@ use Event;
 use Backend;
 use System\Classes\PluginBase;
 use Asyntai\Chatbot\Classes\Feed;
+use Asyntai\Chatbot\Classes\HiddenPages;
 use Asyntai\Chatbot\Models\Settings as AsyntaiSettings;
 
 class Plugin extends PluginBase
@@ -73,6 +74,10 @@ class Plugin extends PluginBase
         }
         // Our own page-share renders do not need the widget.
         if (isset($_SERVER['HTTP_X_ASYNTAI_FEED']) && $_SERVER['HTTP_X_ASYNTAI_FEED'] === '1') {
+            return $content;
+        }
+        // Pages the owner listed under "Pages without the chatbot".
+        if (HiddenPages::hiddenHere()) {
             return $content;
         }
 

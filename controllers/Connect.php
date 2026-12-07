@@ -8,6 +8,7 @@ use Backend\Classes\Controller;
 use System\Classes\SettingsManager;
 use Asyntai\Chatbot\Classes\State;
 use Asyntai\Chatbot\Classes\MallProducts;
+use Asyntai\Chatbot\Classes\HiddenPages;
 use Asyntai\Chatbot\Models\Settings;
 
 /**
@@ -41,6 +42,15 @@ class Connect extends Controller
         $this->vars['sharing'] = State::sharingOn();
         $this->vars['hasToken'] = State::get('feed_token') !== '';
         $this->vars['hasShop'] = MallProducts::available();
+        $this->vars['hiddenPaths'] = implode("\n", HiddenPages::rules());
+    }
+
+    /** Save the pages where the chatbot stays off. */
+    public function onSaveHidden()
+    {
+        $rules = HiddenPages::save((string) post('hidden_paths', ''));
+
+        return ['ok' => true, 'paths' => implode("\n", $rules), 'count' => count($rules)];
     }
 
     /**

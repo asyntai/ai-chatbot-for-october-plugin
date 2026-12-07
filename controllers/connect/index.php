@@ -20,6 +20,8 @@ $what = !empty($hasShop) ? 'pages and products' : 'pages';
     .asyntai-check{display:flex;gap:10px;align-items:flex-start;margin:6px 0 16px;color:#333;font-size:14px;cursor:pointer}
     .asyntai-check input{margin-top:3px}
     .asyntai-check small{display:block;color:#757575;font-size:12px;margin-top:2px}
+    .asyntai-textarea{display:block;width:100%;max-width:520px;margin:10px 0 14px;padding:8px 10px;border:1px solid #d0d0d0;font:13px/1.5 Consolas,Menlo,monospace;color:#111;background:#fff}
+    .asyntai-detail code{font-size:12px;background:#f3f3f3;padding:1px 4px}
 </style>
 
 <div class="asyntai-wrap">
@@ -39,7 +41,7 @@ $what = !empty($hasShop) ? 'pages and products' : 'pages';
     <?php else: ?>
         <div class="asyntai-panel">
             <p class="asyntai-state"><span class="asyntai-dot"></span>Connected<?= $accountEmail !== '' ? ' as ' . e($accountEmail) : '' ?></p>
-            <p class="asyntai-detail">The chatbot is on every page of your site. Set it up and read your chat logs in the Asyntai dashboard.</p>
+            <p class="asyntai-detail">The chatbot is on your site. Set it up and read your chat logs in the Asyntai dashboard.</p>
             <p class="asyntai-links">
                 <a href="https://asyntai.com/dashboard" target="_blank" rel="noopener">Open your Asyntai dashboard</a>
                 <a href="#" id="asyntai-disconnect" class="asyntai-danger">Disconnect this site</a>
@@ -54,6 +56,13 @@ $what = !empty($hasShop) ? 'pages and products' : 'pages';
                     <small>Asyntai reads the <?= $what ?> that any visitor can already see, and checks them again for changes. Nothing on your site is changed.</small></span>
             </label>
             <p class="asyntai-detail" id="asyntai-share-status"></p>
+        </div>
+
+        <div class="asyntai-panel">
+            <h3>Pages without the chatbot</h3>
+            <p class="asyntai-detail">The chatbot does not show on these pages. Write one address per line, for example <code>/checkout</code>. Use <code>*</code> for any text: <code>/account/*</code> covers every page under /account.</p>
+            <textarea id="asyntai-hidden" class="asyntai-textarea" rows="5" spellcheck="false" placeholder="/checkout&#10;/account/*"><?= e($hiddenPaths ?? '') ?></textarea>
+            <p><button type="button" id="asyntai-hidden-save" class="asyntai-btn">Save</button></p>
         </div>
     <?php endif ?>
 </div>
@@ -216,6 +225,20 @@ $what = !empty($hasShop) ? 'pages and products' : 'pages';
             event.preventDefault();
             var share = document.getElementById('asyntai-share-before');
             connect(share ? share.checked : false);
+            return;
+        }
+        if (target.id === 'asyntai-hidden-save') {
+            event.preventDefault();
+            var box = document.getElementById('asyntai-hidden');
+            target.disabled = true;
+            call('onSaveHidden', { hidden_paths: box ? box.value : '' }).then(function (data) {
+                if (box && data && typeof data.paths === 'string') { box.value = data.paths; }
+                var count = data && data.count ? data.count : 0;
+                say(count ? 'Saved. The chatbot stays off ' + count + (count === 1 ? ' address.' : ' addresses.')
+                          : 'Saved. The chatbot shows on every page.', true);
+            }).catch(function (error) {
+                say(error.message || strings.failed, false);
+            }).then(function () { target.disabled = false; });
             return;
         }
         if (target.id === 'asyntai-disconnect') {
